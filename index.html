@@ -311,7 +311,7 @@ input[type=color]{width:38px;height:30px;border:1px solid var(--line);border-rad
           <div id="vp" tabindex="0">
             <div id="stage">
               <svg id="edges" xmlns="http://www.w3.org/2000/svg">
-                <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+                <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
                 <g id="edgeG" transform="translate(10000 10000)"></g>
               </svg>
               <div id="nodes"></div>
@@ -649,7 +649,7 @@ function renderMap(){
   vp.classList.toggle('linking',linkMode);
 }
 function measure(){sizes={};nodesEl.querySelectorAll('.node').forEach(el=>sizes[el.dataset.id]={w:el.offsetWidth,h:el.offsetHeight})}
-function rectEdge(c,s,tx,ty){const dx=tx-c.x,dy=ty-c.y;if(!dx&&!dy)return c;const t=Math.min(dx?(s.w/2+3)/Math.abs(dx):Infinity,dy?(s.h/2+3)/Math.abs(dy):Infinity);return{x:c.x+dx*t,y:c.y+dy*t}}
+function rectEdge(c,s,tx,ty,end){const dx=tx-c.x,dy=ty-c.y;if(!dx&&!dy)return c;const g=end?8:4;const t=Math.min(dx?(s.w/2+g)/Math.abs(dx):Infinity,dy?(s.h/2+g)/Math.abs(dy):Infinity);return{x:c.x+dx*t,y:c.y+dy*t}}
 function drawEdges(){
   const n=N();if(!n){edgeG.innerHTML='';return}
   const ns=n.nodes;let s='';
@@ -664,8 +664,9 @@ function drawEdges(){
   (n.links||[]).forEach(l=>{
     const a=ns[l.from],b=ns[l.to];if(!a||!b||!sizes[a.id]||!sizes[b.id])return;
     const A={x:cx(a),y:cy(a)},B={x:cx(b),y:cy(b)};
-    const mx=(A.x+B.x)/2,my=(A.y+B.y)/2-Math.max(40,Math.abs(B.x-A.x)*.25);
-    const p1=rectEdge(A,sz(a.id),mx,my),p2=rectEdge(B,sz(b.id),mx,my);
+    const p1=rectEdge(A,sz(a.id),B.x,B.y),p2=rectEdge(B,sz(b.id),A.x,A.y,true);
+    const dx=p2.x-p1.x,dy=p2.y-p1.y,len=Math.hypot(dx,dy)||1,bend=Math.min(24,len*.12);
+    const mx=(p1.x+p2.x)/2-dy/len*bend,my=(p1.y+p2.y)/2+dx/len*bend;
     const d=`M${p1.x} ${p1.y}Q${mx} ${my} ${p2.x} ${p2.y}`;
     s+=`<path class="link ${selLink===l.id?'sel':''}" d="${d}" marker-end="url(#arr)"/><path class="linkhit" data-id="${l.id}" d="${d}"/>`;
   });
